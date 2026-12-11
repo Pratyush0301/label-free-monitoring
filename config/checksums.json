@@ -1,0 +1,26 @@
+{
+  "Base.csv": {
+    "sha256": "7bf10a37ce07e72e14c1b09e5efee3d27261baff4facc7da767b0474dcf9b809",
+    "bytes": 213427735
+  },
+  "Variant I.csv": {
+    "sha256": "48c637a255d1fa4515da4286ccb99251412a6d905937ec7c108838ddfc1674bd",
+    "bytes": 213400445
+  },
+  "Variant II.csv": {
+    "sha256": "60bcd971cf28779abb183c3286990cff9a87275bd8b83d9f6054a396c95cc736",
+    "bytes": 213537521
+  },
+  "Variant III.csv": {
+    "sha256": "64693e549cff7ef802cf043fc7c937839e5929966e33a0852953b3f4c4321339",
+    "bytes": 252204320
+  },
+  "Variant IV.csv": {
+    "sha256": "c6cddebbad34fa262a278deeb7985e7b669a64308d26e480d8eb85bfd08dac75",
+    "bytes": 213538370
+  },
+  "Variant V.csv": {
+    "sha256": "470899bbef97c32a100528d63e863e1b1036df9501df6ef8140e7ec13b7365b4",
+    "bytes": 252214315
+  }
+}

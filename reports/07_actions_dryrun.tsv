@@ -1,0 +1,11 @@
+model	scenario	month	frauds_rest	negatives_rest	act_reset	prev_alert_share	released_month	released_recall	act_retrain	orig_keep_missed	orig_keep_fp	orig_reset_missed	orig_reset_fp	retrain_keep_missed	retrain_keep_fp
+base	natural	5	1057	88434	True	0.0	3		False	561	3000	487	4231	561	2986
+base	covariate_age	5	421	29408	True	0.0	3		False	206	1205	196	1393	206	1201
+base	covariate_os	5	443	29386	True	0.0	3		False	202	1337	193	1472	202	1332
+base	prevalence_up	5	739	29091	True	0.0	3		False	411	972	382	1211	411	967
+base	prevalence_down	5	523	88435	True	0.0	3		False	273	3039	225	4527	273	3025
+base	concept_windows	5	1063	88428	True	0.0	3		False	878	3305	818	4645	878	3292
+base	dq_missing_housing	5	1076	88415	True	0.0	3		False	797	1039	541	4330	797	1035
+base	dq_constant_credit	5	1102	88389	True	0.0	3		False	692	1788	541	4066	692	1785
+base	dq_units_session	5	1069	88422	True	0.0	3		False	488	4577	497	4337	488	4555
+variant_v	natural	5	1058	116938	True	0.0	3		False	336	4350	283	5617	339	4257

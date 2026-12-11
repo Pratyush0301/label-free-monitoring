@@ -1,0 +1,151 @@
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  checksums: config/checksums.json
+  verification_report: reports/01_data_verification.md
+
+data:
+  label: fraud_bool
+  month: month
+  expected_rows_per_file: 1000000
+  expected_months: [0, 1, 2, 3, 4, 5, 6, 7]
+  # Kaggle ships Base + Variant I..V; names are matched case-insensitively.
+  file_patterns: ["*.csv", "*.parquet"]
+
+split:
+  train_months: [0, 1, 2]
+  reference_month: 3
+  replay_months: [4, 5, 6, 7]
+  dev_months: [4, 5]
+  final_months: [6, 7]
+
+replay:
+  chunk_size: 10000
+  label_delay_months: 2
+
+metric:
+  fpr_budget: 0.05
+
+features:
+  # Datasheet: negative values mean "missing" in these columns.
+  missing_if_negative:
+    - prev_address_months_count
+    - current_address_months_count
+    - intended_balcon_amount
+    - bank_months_count
+    - session_length_in_minutes
+    - device_distinct_emails_8w
+  max_categorical_levels: 20
+  psi_bins: 10
+
+model:
+  drop_features: [device_fraud_count]
+  # Month 3 is split at random: one part fits the calibration, the other is the
+  # monitor's reference period (scored, never used for fitting).
+  calibration_share: 0.5
+  # Small grid, tuned on months 0-1 -> month 2, then refit on months 0-2.
+  grid:
+    - {learning_rate: 0.05, max_leaf_nodes: 15, min_samples_leaf: 200}
+    - {learning_rate: 0.05, max_leaf_nodes: 31, min_samples_leaf: 200}
+    - {learning_rate: 0.1, max_leaf_nodes: 15, min_samples_leaf: 500}
+    - {learning_rate: 0.1, max_leaf_nodes: 31, min_samples_leaf: 500}
+  max_iter: 1000
+  bootstrap: 500
+  monitored:
+    base: base
+    variant_v: variant_v
+  model_dir: models
+  processed_dir: data/processed
+
+scenarios:
+  # Development runs use months 4-5 with the change starting in month 5, so month 4 is a
+  # clean stretch. The final run (milestone 7) uses months 6-7 with onset in month 7.
+  dev_onset_month: 5
+  final_onset_month: 7
+  # Which scenarios each monitored model is replayed under. variant_v + natural is the
+  # dataset's built-in concept drift (x1/x2 lose their signal in months 6-7).
+  runs:
+    base: [natural, covariate_age, covariate_os, prevalence_up, prevalence_down,
+           concept_windows, dq_missing_housing, dq_constant_credit, dq_units_session]
+    variant_v: [natural]
+  catalogue:
+    natural: {kind: none}
+    covariate_age:
+      {kind: covariate, segment: {column: customer_age, op: ">=", value: 50}, weight: 4}
+    covariate_os:
+      {kind: covariate, segment: {column: device_os, op: "==", value: windows}, weight: 3}
+    prevalence_up: {kind: prevalence, factor: 2.0}
+    prevalence_down: {kind: prevalence, factor: 0.5}
+    concept_windows:
+      {kind: concept, segment: {column: device_os, op: "==", value: windows}, share: 1.0}
+    dq_missing_housing: {kind: missing, column: housing_status}
+    dq_constant_credit: {kind: constant, column: credit_risk_score, value: 0}
+    dq_units_session: {kind: scale, column: session_length_in_minutes, factor: 60}
+    # Held out for the final run only
+    covariate_income_low:
+      {kind: covariate, segment: {column: income, op: "<=", value: 0.3}, weight: 4}
+    concept_age_half:
+      {kind: concept, segment: {column: customer_age, op: ">=", value: 50}, share: 0.5}
+
+monitor:
+  # Family-wise false-alarm budget per chunk on no-change data, split evenly
+  # (Bonferroni) across the alerting statistics.
+  false_alarm_rate_per_chunk: 0.02
+  # No-change chunks: random 10k-row draws from the reference half of month 3,
+  # judged against the calibration half. Half fit the thresholds, half check them.
+  null_chunks: 1000
+  null_domain_chunks: 200
+  domain_ref_size: 10000
+  # Stated assumptions for the retrain rule (evaluated in milestone 6).
+  costs:
+    loss_per_missed_fraud: 1000
+    retrain_cost: 20000
+  output_dir: data/processed/monitor
+
+evaluation:
+  # Business tolerance: a month counts as degraded when true recall (frozen threshold)
+  # is more than this below the reference half's realised recall.
+  tolerance: 0.05
+  tolerance_sweep: [0.03, 0.05, 0.08]
+  rolling_chunks: 3
+  # Label-free action evaluated in development: after observing this many chunks of a
+  # month, reset the threshold to an estimated 5% FPR for the rest of the month.
+  observe_chunks: 3
+  # Stated assumptions (currency units), varied in a sensitivity check.
+  loss_per_missed_fraud: 1000
+  loss_sweep: [250, 1000, 4000]
+  review_cost_per_flag: 10
+  threshold_reset_cost: 2000
+
+alerting:
+  # Fixed in milestone 6 on development months 4-5; the final run uses these unchanged.
+  performance_estimator: cbpe          # alert on the CBPE-style recall estimate
+  recall_drop_tolerance: 0.05          # alert when estimated drop vs reference > 0.05
+  hard_dq: {missing_jump: 0.5, unseen_share: 0.05, constant_column: true}
+  # Drift and soft data-quality statistics are reported as a ranked diagnosis, not alerts.
+  action:
+    type: threshold_reset              # label-free: re-set threshold to estimated 5% FPR
+    probabilities: combined            # average of CBPE and error-model probabilities
+    observe_chunks: 3
+    decision: expected_cost            # act if expected missed-fraud cost > action cost
+
+final:
+  # Frozen before months 6-7 are read. The final run replays months 4-7 (labels for 4-5
+  # arrive during it), injects changes from month 7, and grades months 6-7 only.
+  eval_months: [6, 7]
+  runs:
+    base: [natural, covariate_age, covariate_os, prevalence_up, prevalence_down,
+           concept_windows, dq_missing_housing, dq_constant_credit, dq_units_session,
+           covariate_income_low, concept_age_half]
+    variant_v: [natural]
+  # Held out: never run during development.
+  heldout_scenarios: [covariate_income_low, concept_age_half]
+  retrain:
+    # Retrain at the start of month m on released labels only: train on months <= m-3,
+    # calibrate and set the 5% FPR threshold on month m-2.
+    # Trigger: the label-free alert fired in more than half the chunks of month m-1, or
+    # month m-2's released labels show recall below reference - tolerance; and the
+    # expected saving (drop x expected frauds next month x loss) exceeds the retrain cost.
+    alert_share_trigger: 0.5
+  lock_file: reports/07_final_run.lock

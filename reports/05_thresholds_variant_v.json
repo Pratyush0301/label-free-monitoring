@@ -1,0 +1,14 @@
+{
+  "alpha_per_stat": 0.0022222222222222222,
+  "thresholds": {
+    "cbpe_recall_drop": 0.021691096350003658,
+    "em_recall_drop": 0.025207756469339704,
+    "flag_rate_change": 0.008789355057531575,
+    "score_psi": 0.002631285854306149,
+    "domain_auc": 0.5108611038832502,
+    "max_feature_psi": 0.003948587033003124,
+    "dq_max_missing_increase": 0.015504814990208726,
+    "dq_max_out_of_range": 0.0010402219140083217,
+    "dq_max_unseen": 0.0
+  }
+}

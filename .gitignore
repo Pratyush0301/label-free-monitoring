@@ -1,0 +1,15 @@
+# Data is CC BY-NC-ND 4.0: never commit raw data or any modified copy
+data/
+*.parquet
+*.csv
+*.duckdb
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+models/

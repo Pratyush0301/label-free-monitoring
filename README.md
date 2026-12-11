@@ -75,7 +75,14 @@ uvicorn lfm.service:app_from_env --factory --port 8000
 # GET  /monitor/overview, /monitor/alerts, /monitor/realised/{as_of}
 ```
 
-A `Dockerfile` is included. It mounts `models/` at run time and doesn't bake them into the image.
+A `Dockerfile` is included (the image is about 1.15 GB). It mounts `models/` at run time and doesn't bake them into the image.
+
+```bash
+docker build -t lfm:0.1.0 .
+docker run -p 8000:8000 -v "$PWD/models:/app/models" lfm:0.1.0
+```
+
+I built this image and scored five real applications through the running container. `/health`, `/score/base`, `/monitor/overview` and `/monitor/alerts` all responded.
 
 ## Limitations
 

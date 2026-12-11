@@ -105,3 +105,12 @@ def test_batch_monitors_each_request_once_and_flags_alerts(client_store):
     ov = store.query("monthly_overview")
     assert ov["chunks_monitored"].iloc[0] == 2
     assert len(store.query("alert_log")) == 1
+
+
+def test_overview_works_before_any_batch_has_run(client_store):
+    client, store = client_store
+    client.post("/score/toy", json={"month": 4, "applications": apps(5).to_dict(orient="records")})
+    r = client.get("/monitor/overview")
+    assert r.status_code == 200
+    assert r.json()[0]["applications"] == 5 and r.json()[0]["chunks_monitored"] is None
+    assert client.get("/monitor/alerts").json() == []

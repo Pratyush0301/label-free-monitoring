@@ -138,8 +138,8 @@ class Store:
         if name == "monthly_overview" and not self._has("chunk_summary"):
             sql = sql.replace(
                 "FROM chunk_summary GROUP BY ALL",
-                "FROM (SELECT NULL::VARCHAR model, NULL::INT month, NULL::BOOLEAN alert, "
-                "NULL::DOUBLE cbpe_recall WHERE false) GROUP BY ALL",
+                "FROM (SELECT NULL::VARCHAR AS model, NULL::INT AS month, NULL::BOOLEAN AS alert, "
+                "NULL::DOUBLE AS cbpe_recall WHERE false) GROUP BY ALL",
             )
         return self.con.execute(sql, params or None).df()
 
